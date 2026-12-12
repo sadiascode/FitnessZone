@@ -1,4 +1,4 @@
-package com.example.todo
+package com.sadia.fitnesszone
 
 import io.flutter.embedding.android.FlutterActivity
 
