@@ -1,10 +1,10 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
-import 'package:todo/features/auth/screen/reset_screen.dart';
 import '../../../common/custom_button.dart';
+import '../../../services/auth_service.dart';
 import '../widget/custom_screen.dart';
+import 'reset_screen.dart';
 
 class VerifyScreen extends StatefulWidget {
   final String email;
@@ -17,17 +17,19 @@ class VerifyScreen extends StatefulWidget {
 class _VerifyScreenState extends State<VerifyScreen> {
   final otpController = TextEditingController();
   bool loading = false;
-  final supabase = Supabase.instance.client;
+
+  late final AuthService _authService;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = AuthService(Supabase.instance.client);
+  }
 
   Future<void> verifyOTP() async {
     final token = otpController.text.trim();
     if (token.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid 6-digit code'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      _showErrorSnackBar('Please enter a valid 6-digit code');
       return;
     }
 
@@ -36,19 +38,14 @@ class _VerifyScreenState extends State<VerifyScreen> {
     });
 
     try {
-      await supabase.auth.verifyOTP(
-        email: widget.email,
+      await _authService.verifyOTP(
         token: token,
+        email: widget.email,
         type: OtpType.recovery,
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Email verified successfully'),
-            backgroundColor: Color(0xff3CB189),
-          ),
-        );
+        _showSuccessSnackBar('Email verified successfully');
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const ResetScreen()),
@@ -56,21 +53,11 @@ class _VerifyScreenState extends State<VerifyScreen> {
       }
     } on AuthException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.message),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _showErrorSnackBar(e.message);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Unexpected error: $e'),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _showErrorSnackBar('Unexpected error: $e');
       }
     } finally {
       if (mounted) {
@@ -83,25 +70,33 @@ class _VerifyScreenState extends State<VerifyScreen> {
 
   Future<void> resendOTP() async {
     try {
-      await supabase.auth.resetPasswordForEmail(widget.email);
+      await _authService.resetPasswordForEmail(widget.email);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('OTP resent successfully'),
-            backgroundColor: Color(0xff3CB189),
-          ),
-        );
+        _showSuccessSnackBar('OTP resent successfully');
       }
     } on AuthException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.message),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _showErrorSnackBar(e.message);
       }
     }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: const Color(0xff3CB189),
+      ),
+    );
   }
 
   @override

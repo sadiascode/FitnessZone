@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../common/app_shell.dart';
 import '../../../common/custom_color.dart';
+import '../../../services/auth_service.dart';
 import '../../auth/screen/login_screen.dart';
 import '../widget/custom_edit.dart';
 import '../widget/custom_minibutton.dart';
@@ -18,7 +18,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final supabase = Supabase.instance.client;
+  late final AuthService _authService;
   String _userName = '';
   String _userEmail = '';
   String? _userAvatar;
@@ -27,20 +27,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _authService = AuthService(Supabase.instance.client);
     _loadUserInfo();
   }
 
   Future<void> _loadUserInfo() async {
     try {
-      final user = supabase.auth.currentUser;
+      final user = _authService.currentUser;
       if (user == null) return;
       _userEmail = user.email ?? '';
 
-      final data = await supabase
-          .from('profiles')
-          .select('full_name, avatar_url')
-          .eq('id', user.id)
-          .maybeSingle();
+      final data = await _authService.getProfile();
 
       if (data != null && mounted) {
         setState(() {
@@ -147,10 +144,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             });
                             return;
                           }
-                          
-                          if (newPassword.length < 6) {
+
+                          final passwordError = AuthService.validatePassword(newPassword);
+                          if (passwordError != null) {
                             setState(() {
-                              errorMessage = 'New password must be at least 6 characters.';
+                              errorMessage = passwordError;
                             });
                             return;
                           }
@@ -161,21 +159,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           });
 
                           try {
-                            final user = supabase.auth.currentUser;
+                            final user = _authService.currentUser;
                             if (user == null || user.email == null) {
                               throw 'User is not logged in.';
                             }
-                            
+
                             // Verify current password
-                            await supabase.auth.signInWithPassword(
+                            await _authService.signIn(
                               email: user.email!,
                               password: currentPassword,
                             );
 
                             // Change password
-                            await supabase.auth.updateUser(
-                              UserAttributes(password: newPassword),
-                            );
+                            await _authService.updatePassword(newPassword);
 
                             if (context.mounted) {
                               Navigator.of(context).pop();
@@ -314,23 +310,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               });
 
                               try {
-                                final user = supabase.auth.currentUser;
+                                final user = _authService.currentUser;
                                 if (user == null || user.email == null) {
                                   throw 'User is not logged in.';
                                 }
 
                                 // 1. Verify password
-                                await supabase.auth.signInWithPassword(
+                                await _authService.signIn(
                                   email: user.email!,
                                   password: currentPassword,
                                 );
 
-                                // 2. Call RPC to delete from auth.users
-                                await supabase.rpc('delete_user', params: {});
+                                // 2. Call RPC to delete account
+                                await _authService.deleteAccount();
 
-                                // 3. Sign out local session
-                                await supabase.auth.signOut();
-
+                                // 3. Sign out local session (already handled by deleteAccount)
                                 if (context.mounted) {
                                   Navigator.pushAndRemoveUntil(
                                     context,
@@ -427,10 +421,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onPressed: () async {
                         // 1. Close the dialog
                         Navigator.of(context).pop();
-                        
+
                         // 2. Perform sign out
-                        await supabase.auth.signOut();
-                        
+                        await _authService.signOut();
+
                         // 3. Navigate back to login screen using the parent context
                         if (mounted) {
                           Navigator.pushAndRemoveUntil(

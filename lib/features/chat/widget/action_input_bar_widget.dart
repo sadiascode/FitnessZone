@@ -87,7 +87,7 @@ class _ActionInputBarWidgetState extends State<ActionInputBarWidget>
         border: Border.all(
           color: _isRecording
               ? Colors.red
-              : const Color(0xff86CC55).withOpacity(0.4),
+              : const Color(0xff86CC55).withValues(alpha: 0.4),
         ),
         borderRadius: BorderRadius.circular(15),
       ),

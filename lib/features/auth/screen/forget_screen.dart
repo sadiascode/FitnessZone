@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:todo/features/auth/screen/verify_screen.dart';
 import '../../../common/custom_button.dart';
+import '../../../services/auth_service.dart';
 import '../widget/custom_screen.dart';
 import '../widget/custom_text_field.dart';
+import 'verify_screen.dart';
 
 class ForgetScreen extends StatefulWidget {
   const ForgetScreen({super.key});
@@ -16,17 +17,24 @@ class _ForgetScreenState extends State<ForgetScreen> {
   final emailController = TextEditingController();
   bool loading = false;
 
-  final supabase = Supabase.instance.client;
+  late final AuthService _authService;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = AuthService(Supabase.instance.client);
+  }
 
   Future<void> sendResetEmail() async {
     final email = emailController.text.trim();
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your email'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      _showErrorSnackBar('Please enter your email');
+      return;
+    }
+
+    // Validate email
+    if (!AuthService.isValidEmail(email)) {
+      _showErrorSnackBar('Please enter a valid email address');
       return;
     }
 
@@ -35,14 +43,9 @@ class _ForgetScreenState extends State<ForgetScreen> {
     });
 
     try {
-      await supabase.auth.resetPasswordForEmail(email);
+      await _authService.resetPasswordForEmail(email);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Verification code sent to your email'),
-            backgroundColor: Color(0xff3CB189),
-          ),
-        );
+        _showSuccessSnackBar('Verification code sent to your email');
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -52,21 +55,11 @@ class _ForgetScreenState extends State<ForgetScreen> {
       }
     } on AuthException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.message),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _showErrorSnackBar(e.message);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Unexpected error: $e'),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _showErrorSnackBar('Unexpected error: $e');
       }
     } finally {
       if (mounted) {
@@ -75,6 +68,24 @@ class _ForgetScreenState extends State<ForgetScreen> {
         });
       }
     }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: const Color(0xff3CB189),
+      ),
+    );
   }
 
   @override

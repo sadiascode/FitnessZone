@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../common/app_shell.dart';
 import '../../../common/custom_button.dart';
 import '../../../common/custom_color.dart';
+import '../../../services/auth_service.dart';
 import '../widget/custom_edit.dart';
 
 class EditScreen extends StatefulWidget {
@@ -15,7 +16,7 @@ class EditScreen extends StatefulWidget {
 }
 
 class _EditScreenState extends State<EditScreen> {
-  final supabase = Supabase.instance.client;
+  late final AuthService _authService;
   String? _selectedImagePath;
   String? _avatarUrl;
 
@@ -32,21 +33,15 @@ class _EditScreenState extends State<EditScreen> {
   @override
   void initState() {
     super.initState();
+    _authService = AuthService(Supabase.instance.client);
     _loadProfileData();
   }
 
   Future<void> _loadProfileData() async {
     try {
-      final userId = supabase.auth.currentUser?.id;
-      if (userId == null) return;
+      final data = await _authService.getProfile();
 
-      final data = await supabase
-          .from('profiles')
-          .select()
-          .eq('id', userId)
-          .single();
-
-      if (mounted) {
+      if (data != null && mounted) {
         setState(() {
           nameController.text = data['full_name'] ?? "";
           emailController.text = data['email'] ?? "";
@@ -74,22 +69,11 @@ class _EditScreenState extends State<EditScreen> {
     });
 
     try {
-      final userId = supabase.auth.currentUser?.id;
-      if (userId == null) return;
-
       String? newAvatarUrl;
       // Upload image if a new one was selected
       if (_selectedImagePath != null) {
         final file = File(_selectedImagePath!);
-        final fileExtension = file.path.split('.').last;
-        final fileName = '${userId}_${DateTime.now().millisecondsSinceEpoch}.$fileExtension';
-        
-        await supabase.storage.from('avatars').upload(
-          fileName,
-          file,
-          fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
-        );
-        newAvatarUrl = supabase.storage.from('avatars').getPublicUrl(fileName);
+        newAvatarUrl = await _authService.uploadAvatar(file);
       }
 
       int? ageValue;
@@ -110,7 +94,7 @@ class _EditScreenState extends State<EditScreen> {
         updateData['avatar_url'] = newAvatarUrl;
       }
 
-      await supabase.from('profiles').update(updateData).eq('id', userId);
+      await _authService.updateProfile(updateData);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

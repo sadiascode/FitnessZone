@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:todo/common/custom_color.dart';
-import 'package:todo/features/auth/screen/signup_screen.dart';
 import '../../../common/custom_button.dart';
 import '../../../common/app_shell.dart';
+import '../../../services/auth_service.dart';
 import '../widget/custom_screen.dart';
 import '../widget/custom_text_field.dart';
-import 'forget_screen.dart';
-import 'package:todo/common/custom_color.dart'
-    '';
+import '../screen/signup_screen.dart';
+import '../screen/forget_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -23,53 +21,142 @@ class _LoginScreenState extends State<LoginScreen> {
   final password = TextEditingController();
   bool loading = false;
 
-  final supabase = Supabase.instance.client;
+  late final AuthService _authService;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = AuthService(Supabase.instance.client);
+  }
 
   // Supabase login function
-  login() async {
+  Future<void> login() async {
     if (email.text.isEmpty || password.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter email and password')),
-      );
+      _showErrorSnackBar('Please enter email and password');
       return;
     }
 
-    // setState(() {
-    //   loading = true;
-    // });
-    //
-    // try {
-    //   // final response = await supabase.auth.signInWithPassword(
-    //     email: email.text.trim(),
-    //     password: password.text,
-    //   );
+    // Validate email
+    if (!AuthService.isValidEmail(email.text.trim())) {
+      _showErrorSnackBar('Please enter a valid email address');
+      return;
+    }
 
-    // if (response.user != null) {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const AppShell()),
-      (route) => false,
+    setState(() {
+      loading = true;
+    });
+
+    try {
+      final response = await _authService.signIn(
+        email: email.text.trim(),
+        password: password.text,
+      );
+
+      if (response.user != null) {
+        // Check if email is verified
+        if (response.user!.emailConfirmedAt == null) {
+          if (mounted) {
+            _showEmailNotVerifiedDialog(email.text.trim());
+          }
+        } else {
+          // Navigate to app shell
+          if (mounted) {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const AppShell()),
+              (route) => false,
+            );
+          }
+        }
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        _showErrorSnackBar(e.message);
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorSnackBar('Unexpected error: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          loading = false;
+        });
+      }
+    }
+  }
+
+  void _showEmailNotVerifiedDialog(String email) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E1E24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Email Not Verified',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Please verify your email before logging in.',
+              style: TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await _authService.resendEmailVerification();
+                  if (mounted) {
+                    Navigator.of(context).pop();
+                    _showSuccessSnackBar('Verification email sent!');
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    _showErrorSnackBar('Failed to resend: $e');
+                  }
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xff86CC55),
+                minimumSize: const Size(double.infinity, 40),
+              ),
+              child: const Text('Resend Verification Email'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xff86CC55)),
+            ),
+          ),
+        ],
+      ),
     );
-    //   } else {
-    //     ScaffoldMessenger.of(context).showSnackBar(
-    //       const SnackBar(content: Text('Invalid email or password')),
-    //     );
-    //   }
-    // } on AuthException catch (e) {
-    //   ScaffoldMessenger.of(context).showSnackBar(
-    //     SnackBar(content: Text(e.message)),
-    //   );
-    // } catch (e) {
-    //   ScaffoldMessenger.of(context).showSnackBar(
-    //     SnackBar(content: Text('Unexpected error: $e')),
-    //   );
-    // } finally {
-    //   if (mounted) {
-    //     setState(() {
-    //       loading = false;
-    //     });
-    //   }
-    // }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: const Color(0xff3CB189),
+      ),
+    );
   }
 
   @override
@@ -82,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:const Color(0xFF0F172A),
+      backgroundColor: const Color(0xFF0F172A),
       body: SafeArea(
         child: CustomScreen(
           svgPath: 'assets/logo.png',

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../common/custom_button.dart';
+import '../../../services/auth_service.dart';
 import '../widget/custom_screen.dart';
 import '../widget/custom_text_field.dart';
-import 'login_screen.dart';
+import '../screen/login_screen.dart';
 
 class ResetScreen extends StatefulWidget {
   const ResetScreen({super.key});
@@ -16,39 +17,33 @@ class _ResetScreenState extends State<ResetScreen> {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
   bool loading = false;
-  final supabase = Supabase.instance.client;
+
+  late final AuthService _authService;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = AuthService(Supabase.instance.client);
+  }
 
   Future<void> updatePassword() async {
     final password = passwordController.text.trim();
     final confirmPassword = confirmPasswordController.text.trim();
 
     if (password.isEmpty || confirmPassword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill all fields'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      _showErrorSnackBar('Please fill all fields');
       return;
     }
 
     if (password != confirmPassword) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Passwords do not match'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      _showErrorSnackBar('Passwords do not match');
       return;
     }
 
-    if (password.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password must be at least 6 characters'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+    // Validate password
+    final passwordError = AuthService.validatePassword(password);
+    if (passwordError != null) {
+      _showErrorSnackBar(passwordError);
       return;
     }
 
@@ -57,20 +52,13 @@ class _ResetScreenState extends State<ResetScreen> {
     });
 
     try {
-      await supabase.auth.updateUser(
-        UserAttributes(password: password),
-      );
+      await _authService.updatePassword(password);
 
       // Sign out to clear the recovery session and force fresh login
-      await supabase.auth.signOut();
+      await _authService.signOut();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Password reset successfully. Please login with your new password.'),
-            backgroundColor: Color(0xff3CB189),
-          ),
-        );
+        _showSuccessSnackBar('Password reset successfully. Please login with your new password.');
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -79,21 +67,11 @@ class _ResetScreenState extends State<ResetScreen> {
       }
     } on AuthException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.message),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _showErrorSnackBar(e.message);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Unexpected error: $e'),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _showErrorSnackBar('Unexpected error: $e');
       }
     } finally {
       if (mounted) {
@@ -102,6 +80,24 @@ class _ResetScreenState extends State<ResetScreen> {
         });
       }
     }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: const Color(0xff3CB189),
+      ),
+    );
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../common/app_shell.dart';
 import '../../../common/custom_color.dart';
+import '../../../services/auth_service.dart';
 import '../widget/custom_medium.dart';
 import '../widget/custom_txt.dart';
 import 'edit_screen.dart';
@@ -14,7 +15,7 @@ class MyprofileScreen extends StatefulWidget {
 }
 
 class _MyprofileScreenState extends State<MyprofileScreen> {
-  final supabase = Supabase.instance.client;
+  late final AuthService _authService;
   bool isLoading = true;
 
   String name = "N/A";
@@ -28,6 +29,7 @@ class _MyprofileScreenState extends State<MyprofileScreen> {
   @override
   void initState() {
     super.initState();
+    _authService = AuthService(Supabase.instance.client);
     loadProfile();
   }
 
@@ -37,19 +39,15 @@ class _MyprofileScreenState extends State<MyprofileScreen> {
     });
 
     try {
-      final userId = supabase.auth.currentUser?.id;
-      if (userId == null) {
+      final user = _authService.currentUser;
+      if (user == null) {
         setState(() => isLoading = false);
         return;
       }
 
-      final data = await supabase
-          .from('profiles')
-          .select()
-          .eq('id', userId)
-          .single();
+      final data = await _authService.getProfile();
 
-      if (mounted) {
+      if (data != null && mounted) {
         setState(() {
           name = data['full_name'] ?? "N/A";
           email = data['email'] ?? "N/A";

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../common/custom_button.dart';
+import '../../../services/auth_service.dart';
 import '../widget/custom_screen.dart';
 import '../widget/custom_text_field.dart';
-import 'login_screen.dart';
+import '../screen/login_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -16,17 +17,52 @@ class _SignupScreenState extends State<SignupScreen> {
   final fullNameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
   bool loading = false;
 
-  final supabase = Supabase.instance.client;
+  late final AuthService _authService;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = AuthService(Supabase.instance.client);
+  }
 
   Future<void> signUp() async {
-    if (fullNameController.text.isEmpty ||
-        emailController.text.isEmpty ||
-        passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all fields')),
-      );
+    // Validate inputs
+    final fullName = fullNameController.text.trim();
+    final email = emailController.text.trim();
+    final password = passwordController.text.trim();
+    final confirmPassword = confirmPasswordController.text.trim();
+
+    // Check if fields are empty
+    if (fullName.isEmpty || email.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+      _showErrorSnackBar('Please fill all fields');
+      return;
+    }
+
+    // Validate name
+    if (!AuthService.isValidName(fullName)) {
+      _showErrorSnackBar('Name must be between 2 and 100 characters');
+      return;
+    }
+
+    // Validate email
+    if (!AuthService.isValidEmail(email)) {
+      _showErrorSnackBar('Please enter a valid email address');
+      return;
+    }
+
+    // Validate password
+    final passwordError = AuthService.validatePassword(password);
+    if (passwordError != null) {
+      _showErrorSnackBar(passwordError);
+      return;
+    }
+
+    // Check password match
+    if (password != confirmPassword) {
+      _showErrorSnackBar('Passwords do not match');
       return;
     }
 
@@ -35,29 +71,36 @@ class _SignupScreenState extends State<SignupScreen> {
     });
 
     try {
-      final response = await supabase.auth.signUp(
-        email: emailController.text.trim(),
-        password: passwordController.text,
-        data: {'full_name': fullNameController.text.trim()},
+      final response = await _authService.signUp(
+        email: email,
+        password: password,
+        fullName: fullName,
       );
 
-      if (response.user != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account created! Please log in.')),
-        );
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-        );
+      if (mounted) {
+        if (response.user != null) {
+          // Check if email confirmation is required
+          if (response.user!.emailConfirmedAt != null) {
+            // Email already confirmed, go to login
+            _showSuccessSnackBar('Account created successfully!');
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+            );
+          } else {
+            // Email confirmation required
+            _showEmailVerificationDialog(email);
+          }
+        }
       }
     } on AuthException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      if (mounted) {
+        _showErrorSnackBar(e.message);
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unexpected error: $e')),
-      );
+      if (mounted) {
+        _showErrorSnackBar('Unexpected error: $e');
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -65,6 +108,74 @@ class _SignupScreenState extends State<SignupScreen> {
         });
       }
     }
+  }
+
+  void _showEmailVerificationDialog(String email) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E1E24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Email Verification Required',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'We have sent a verification email to:',
+              style: TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              email,
+              style: const TextStyle(color: Color(0xff86CC55), fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Please check your inbox and click the verification link to activate your account.',
+              style: TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
+            },
+            child: const Text(
+              'Go to Login',
+              style: TextStyle(color: Color(0xff86CC55)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: const Color(0xff3CB189),
+      ),
+    );
   }
 
   @override
@@ -119,9 +230,19 @@ class _SignupScreenState extends State<SignupScreen> {
             const Text("Password"),
             const SizedBox(height: 6),
             CustomTextfield(
-              hintText: "Enter password",
+              hintText: "Enter password (min 6 characters)",
               isPassword: true,
               controller: passwordController,
+            ),
+
+            const SizedBox(height: 12),
+
+            const Text("Confirm Password"),
+            const SizedBox(height: 6),
+            CustomTextfield(
+              hintText: "Confirm your password",
+              isPassword: true,
+              controller: confirmPasswordController,
             ),
 
             const SizedBox(height: 20),
