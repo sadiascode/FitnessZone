@@ -67,10 +67,6 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollToBottom();
   }
 
-  Future<void> _fetchChatHistory() async {
-    await Future.delayed(const Duration(seconds: 1));
-  }
-
   void _scrollToBottom() {
     Future.delayed(const Duration(milliseconds: 200), () {
       _scrollController.jumpTo(

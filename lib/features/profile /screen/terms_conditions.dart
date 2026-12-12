@@ -278,10 +278,10 @@ class TermsConditions extends StatelessWidget {
             Text(
               "For questions about these Terms and Conditions or any gym-related matters:\n\n"
               "Email: rahmanrohasadia@gmail.com\n"
-              "Phone: +880 1794-******\n"
+              "Phone: +880 1794-567890\n"
               "Address: Sadia Fitness Zone, Dhaka, Bangladesh\n\n"
               "Gym Hours: 6:00 AM - 10:00 PM (Daily)\n"
-              "Emergency Contact: +880 1794-******",
+              "Emergency Contact: +880 1794-567890",
               style: TextStyle(
                 fontSize: 16,
                 color: Colors.white.withValues(alpha: 0.8),

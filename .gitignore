@@ -33,6 +33,16 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Environment files with secrets
+.env
+.env.local
+*.env
+
+# Keystore files
+*.jks
+*.keystore
+keystore.properties
+
 # Symbolication related
 app.*.symbols
 

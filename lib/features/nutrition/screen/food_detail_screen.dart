@@ -312,7 +312,7 @@ class FoodDetailScreen extends StatelessWidget {
                       end: Alignment.topCenter,
                       colors: [
                         const Color(0xFF121215),
-                        Colors.black.withOpacity(0.3),
+                        Colors.black.withValues(alpha: 0.3),
                         Colors.transparent,
                       ],
                       stops: const [0.0, 0.5, 1.0],
@@ -325,10 +325,10 @@ class FoodDetailScreen extends StatelessWidget {
                   left: 16,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.4),
+                      color: Colors.black.withValues(alpha: 0.4),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Colors.white.withOpacity(0.1),
+                        color: Colors.white.withValues(alpha: 0.1),
                       ),
                     ),
                     child: IconButton(
@@ -393,7 +393,7 @@ class FoodDetailScreen extends StatelessWidget {
                   Text(
                     detail?.description ?? item.description,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.75),
+                      color: Colors.white.withValues(alpha: 0.75),
                       height: 1.6,
                       fontSize: 14,
                     ),
@@ -410,7 +410,7 @@ class FoodDetailScreen extends StatelessWidget {
                         color: cardColor,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                            color: Colors.white.withOpacity(0.05)),
+                            color: Colors.white.withValues(alpha: 0.05)),
                       ),
                       child: Column(
                         children: detail.ingredients
@@ -447,13 +447,13 @@ class FoodDetailScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            primaryGreen.withOpacity(0.15),
-                            const Color(0xFF1E6BD1).withOpacity(0.10),
+                            primaryGreen.withValues(alpha: 0.15),
+                            const Color(0xFF1E6BD1).withValues(alpha: 0.10),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: primaryGreen.withOpacity(0.2),
+                          color: primaryGreen.withValues(alpha: 0.2),
                         ),
                       ),
                       child: Row(
@@ -507,7 +507,7 @@ class FoodDetailScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.05)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -547,7 +547,7 @@ class FoodDetailScreen extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.75),
+              color: Colors.white.withValues(alpha: 0.75),
               fontSize: 14,
             ),
           ),
@@ -564,7 +564,7 @@ class FoodDetailScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: accentColor.withOpacity(0.15),
+              color: accentColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(Icons.check_rounded, color: accentColor, size: 16),

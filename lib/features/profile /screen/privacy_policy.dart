@@ -47,7 +47,7 @@ class PrivacyPolicy extends StatelessWidget {
             ),
             SizedBox(height: 20),
             Text(
-              "Welcome to Top Talent Agency Gym App! We value your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our fitness application and gym services.",
+              "Welcome to Sadia Fitness Zone! We value your privacy. This Privacy Policy explains how we collect, use, and protect your personal information when you use our fitness application and gym services.",
               style: TextStyle(fontSize: 16, color: Colors.white.withValues(alpha: 0.9)),
             ),
             SizedBox(height: 20),

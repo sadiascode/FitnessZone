@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:todo/features/screen/rowing/presentation/screen/rowing_machine_screen.dart';
-import 'package:todo/features/screen/smith/presentation/screen/smith_screen.dart';
-import 'package:todo/features/screen/treadmill/presentation/screen/treadmill_screen.dart';
-import 'package:todo/features/screen/yoga/presentation/screen/yoga_screen.dart';
+import 'rowing/presentation/screen/rowing_machine_screen.dart';
+import 'smith/presentation/screen/smith_screen.dart';
+import 'treadmill/presentation/screen/treadmill_screen.dart';
+import 'yoga/presentation/screen/yoga_screen.dart';
 import 'cable/presentation/screen/cable_screen.dart';
 import 'dumbbell/presentation/screen/dumbbells_screen.dart';
 import 'kettlebells/presentation/screen/kettlebells_screen.dart';

@@ -2,9 +2,6 @@
     <!-- Camera Permission -->
     <uses-permission android:name="android.permission.CAMERA" />
 
-    <!-- Audio / Microphone Permission -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
     <!-- Internet Permission -->
     <uses-permission android:name="android.permission.INTERNET" />
 
