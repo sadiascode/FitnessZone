@@ -28,6 +28,7 @@ class CustomEdit extends StatefulWidget {
 
 class _CustomEditState extends State<CustomEdit> {
   String? _internalSelectedValue;
+  bool _isPasswordVisible = false;
 
   @override
   void initState() {
@@ -105,25 +106,52 @@ class _CustomEditState extends State<CustomEdit> {
         )
             : TextField(
           controller: widget.controller,
-          obscureText: widget.obscureText,
+          obscureText: widget.obscureText && !_isPasswordVisible,
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
             hintText: widget.hintText,
             hintStyle: const TextStyle(
               color: Colors.white,
-              fontSize: 16,
+              fontSize: 14,
             ),
             filled: true,
             fillColor: widget.fillColor,
+            suffixIcon: widget.obscureText
+                ? IconButton(
+              icon: Icon(
+                _isPasswordVisible
+                    ? Icons.visibility
+                    : Icons.visibility_off,
+                color: Colors.white70,
+              ),
+              onPressed: () {
+                setState(() {
+                  _isPasswordVisible = !_isPasswordVisible;
+                });
+              },
+            )
+                : null,
             border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xff86CC55), width: 2)),
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(
+                color: Color(0xff86CC55),
+                width: 2,
+              ),
+            ),
             enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2), width: 1)),
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.2),
+                width: 1,
+              ),
+            ),
             focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xff86CC55), width: 2)),
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(
+                color: Color(0xff86CC55),
+                width: 2,
+              ),
+            ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 17,
               vertical: 14,
